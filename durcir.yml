@@ -1,0 +1,121 @@
+# Durcit un serveur Debian. Peut être relancé sans risque : la deuxième fois,
+# Ansible ne change rien si tout est déjà en place.
+- name: Durcir un serveur Debian
+  hosts: serveurs
+  become: true
+
+  pre_tasks:
+    - name: Chercher la clé SSH de l'utilisateur connecté
+      ansible.builtin.stat:
+        path: "~/.ssh/authorized_keys"
+      become: false
+      register: cle_ssh
+
+    # Sans cette vérification, on pourrait se couper l'accès au serveur.
+    - name: Vérifier qu'on pourra se reconnecter
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == "Debian"
+          - ansible_user != "root"
+          - cle_ssh.stat.exists and cle_ssh.stat.size > 0
+        fail_msg: "Il faut un serveur Debian, un compte autre que root et une clé SSH installée."
+
+  tasks:
+    - name: Installer le pare-feu et les mises à jour automatiques
+      ansible.builtin.apt:
+        name: [nftables, unattended-upgrades]
+        update_cache: true
+        cache_valid_time: 3600
+
+    # Le préfixe 00 compte : sshd garde la première valeur lue pour chaque option.
+    - name: Durcir SSH (R33, R63, R79)
+      ansible.builtin.copy:
+        dest: /etc/ssh/sshd_config.d/00-rempart.conf
+        content: |
+          PermitRootLogin no
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          MaxAuthTries 3
+          X11Forwarding no
+        mode: "0600"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Recharger SSH
+
+    # On ne vide que notre table, pour ne pas effacer les règles d'autres logiciels.
+    - name: Bloquer les connexions entrantes sauf SSH
+      ansible.builtin.copy:
+        dest: /etc/nftables.conf
+        content: |
+          #!/usr/sbin/nft -f
+          table inet rempart
+          delete table inet rempart
+          table inet rempart {
+            chain entree {
+              type filter hook input priority 0; policy drop;
+              iif lo accept
+              ct state established,related accept
+              meta l4proto { icmp, ipv6-icmp } accept
+              tcp dport 22 accept
+            }
+          }
+        mode: "0755"
+        validate: /usr/sbin/nft -c -f %s
+      notify: Recharger le pare-feu
+
+    - name: Démarrer le pare-feu, maintenant et à chaque démarrage
+      ansible.builtin.service:
+        name: nftables
+        state: started
+        enabled: true
+
+    - name: Activer les mises à jour de sécurité automatiques (R61)
+      ansible.builtin.copy:
+        dest: /etc/apt/apt.conf.d/20auto-upgrades
+        content: |
+          APT::Periodic::Update-Package-Lists "1";
+          APT::Periodic::Unattended-Upgrade "1";
+        mode: "0644"
+
+    - name: Protéger le fichier des mots de passe (R50)
+      ansible.builtin.file:
+        path: /etc/shadow
+        owner: root
+        group: shadow
+        mode: "0640"
+
+    - name: Rendre les nouveaux fichiers privés par défaut (R36)
+      ansible.builtin.copy:
+        dest: /etc/profile.d/rempart.sh
+        content: |
+          umask 077
+        mode: "0644"
+
+    - name: Refuser les redirections réseau ICMP (R12)
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/90-rempart.conf
+        content: |
+          net.ipv4.conf.all.accept_redirects = 0
+          net.ipv4.conf.default.accept_redirects = 0
+        mode: "0644"
+      notify: Appliquer les réglages réseau
+
+    - name: Désinstaller le serveur Telnet (R62)
+      ansible.builtin.apt:
+        name: [telnetd, inetutils-telnetd]
+        state: absent
+        purge: true
+
+  handlers:
+    - name: Recharger SSH
+      ansible.builtin.service:
+        name: ssh
+        state: reloaded
+
+    - name: Recharger le pare-feu
+      ansible.builtin.service:
+        name: nftables
+        state: reloaded
+
+    - name: Appliquer les réglages réseau
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/90-rempart.conf
+      changed_when: true

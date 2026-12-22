@@ -1,0 +1,14 @@
+name: rempart
+
+services:
+  cible:
+    build: { context: ., dockerfile: cible.Dockerfile }
+    hostname: cible
+    # Nécessaire pour faire tourner systemd et un pare-feu dans un conteneur.
+    privileged: true
+
+  controleur:
+    build: { context: ., dockerfile: controleur.Dockerfile }
+    init: true
+    volumes:
+      - ..:/projet:ro

@@ -1,0 +1,22 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verifications-rapides:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: shellcheck demo.sh
+      - run: python3 -m unittest -v tests.test_rapport
+
+  labo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./demo.sh
+      - run: python3 -m unittest -v tests.test_labo
