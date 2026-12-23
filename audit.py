@@ -68,11 +68,9 @@ def umask_restrictif():
 
 
 def redirections_icmp_refusees():
-    dossier = Path("/proc/sys/net/ipv4/conf")
-    return all(
-        (dossier / interface / "accept_redirects").read_text().strip() == "0"
-        for interface in ("all", "default")
-    )
+    # Mettre "all" à 0 ne suffit pas : Linux peut encore suivre le réglage de l'interface.
+    reglages = Path("/proc/sys/net/ipv4/conf").glob("*/accept_redirects")
+    return all(reglage.read_text().strip() == "0" for reglage in reglages)
 
 
 def telnet_absent():

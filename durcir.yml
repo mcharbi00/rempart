@@ -90,12 +90,12 @@
           umask 077
         mode: "0644"
 
+    # L'étoile couvre les interfaces existantes, et "default" pour les futures.
     - name: Refuser les redirections réseau ICMP (R12)
       ansible.builtin.copy:
         dest: /etc/sysctl.d/90-rempart.conf
         content: |
-          net.ipv4.conf.all.accept_redirects = 0
-          net.ipv4.conf.default.accept_redirects = 0
+          net.ipv4.conf.*.accept_redirects = 0
         mode: "0644"
       notify: Appliquer les réglages réseau
 
