@@ -4,9 +4,24 @@ Rempart vérifie la sécurité d'un serveur Debian, corrige sa configuration ave
 
 Le projet contient un labo Docker : un serveur volontairement mal configuré, sur lequel tout peut être essayé sans risque.
 
-![Sortie de la démo : 0 règle sur 10 avant, 10 sur 10 après](docs/demo.png)
+## Résultat de la démo
 
-*Extrait de la sortie réelle de `./demo.sh` (le détail des étapes est coupé). Le score de départ est de 0/10 parce que le serveur du labo est affaibli exprès : ce n'est pas le score d'une Debian fraîchement installée.*
+Règles respectées : **0/10** avant, **10/10** après.
+
+| Règle | Guide ANSSI | Avant | Après |
+|---|---|---|---|
+| Connexion SSH de root interdite | R33 | ❌ | ✅ |
+| Connexion SSH par clé uniquement | R79 | ❌ | ✅ |
+| 3 essais SSH maximum par connexion | R79 | ❌ | ✅ |
+| Affichage graphique à distance (X11) désactivé | R63 | ❌ | ✅ |
+| Pare-feu : tout est bloqué par défaut | bonne pratique | ❌ | ✅ |
+| Mises à jour de sécurité automatiques | R61 | ❌ | ✅ |
+| Fichier des mots de passe protégé | R50 | ❌ | ✅ |
+| Nouveaux fichiers privés par défaut (umask 077) | R36 | ❌ | ✅ |
+| Redirections réseau ICMP refusées | R12 | ❌ | ✅ |
+| Serveur Telnet absent | R62 | ❌ | ✅ |
+
+*Rapport réel, généré par `./demo.sh`. Le score de départ est de 0/10 parce que le serveur du labo est affaibli exprès : ce n'est pas le score d'une Debian fraîchement installée.*
 
 ## Lancer la démo
 
