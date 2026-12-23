@@ -1,5 +1,7 @@
 # Rempart
 
+[![Tests](https://github.com/mcharbi00/rempart/actions/workflows/ci.yml/badge.svg)](https://github.com/mcharbi00/rempart/actions/workflows/ci.yml)
+
 Rempart vérifie la sécurité d'un serveur Debian, corrige sa configuration avec Ansible, puis le vérifie à nouveau pour prouver le résultat.
 
 Le projet contient un labo Docker : un serveur volontairement mal configuré, sur lequel tout peut être essayé sans risque.
